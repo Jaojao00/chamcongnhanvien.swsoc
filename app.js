@@ -445,7 +445,7 @@ function autoSelectMonth(data) {
   data.forEach((row) => {
     const dateStr = row[COL.date];
     if (dateStr) {
-      const d = new Date(dateStr.replace(/-/g, '/'));
+      const d = parseDate(dateStr);
       if (!isNaN(d) && (!latestDate || d > latestDate)) {
         latestDate = d;
       }
@@ -583,11 +583,34 @@ function renderStats() {
   $('statAttendance').textContent = `${Math.min(rate, 100)}%`;
 }
 
+
+function parseDate(dateStr) {
+  if (!dateStr) return new Date(""); // Invalid Date
+  dateStr = dateStr.trim();
+  // Handle DD/MM/YYYY or DD-MM-YYYY
+  let parts = [];
+  if (dateStr.includes('/')) {
+    parts = dateStr.split('/');
+  } else if (dateStr.includes('-')) {
+    parts = dateStr.split('-');
+  }
+  
+  if (parts.length === 3) {
+    // If it's DD/MM/YYYY (or DD-MM-YYYY)
+    if (parts[0].length <= 2 && parts[2].length === 4) {
+      // Convert to YYYY-MM-DD for reliable parsing
+      return new Date(`${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}T00:00:00`);
+    }
+  }
+  // Fallback to JS default parsing
+  return new Date(dateStr.replace(/-/g, '/'));
+}
+
 function getMonthData() {
   return state.employeeData.filter((row) => {
     const dateStr = row[COL.date];
     if (!dateStr) return false;
-    const d = new Date(dateStr.replace(/-/g, '/'));
+    const d = parseDate(dateStr);
     return d.getMonth() === state.currentMonth && d.getFullYear() === state.currentYear;
   });
 }
@@ -634,7 +657,7 @@ function renderCalendar() {
   state.employeeData.forEach((row) => {
     const dateStr = row[COL.date];
     if (!dateStr) return;
-    const d = new Date(dateStr.replace(/-/g, '/'));
+    const d = parseDate(dateStr);
     if (d.getMonth() === month && d.getFullYear() === year) {
       const key = String(d.getDate());
       if (!dateMap[key]) dateMap[key] = [];
@@ -779,8 +802,8 @@ function renderDetailTable() {
 
   // Sort by date descending (newest first)
   monthData.sort((a, b) => {
-    const dateA = new Date((a[COL.date] || '').replace(/-/g, '/'));
-    const dateB = new Date((b[COL.date] || '').replace(/-/g, '/'));
+    const dateA = parseDate((a[COL.date] || ''));
+    const dateB = parseDate((b[COL.date] || ''));
     return dateB - dateA;
   });
 
@@ -796,7 +819,7 @@ function renderDetailTable() {
 
     // Date
     const dateStr = row[COL.date];
-    const d = new Date(dateStr.replace(/-/g, '/'));
+    const d = parseDate(dateStr);
     const formattedDate = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
 
     // Day of week
