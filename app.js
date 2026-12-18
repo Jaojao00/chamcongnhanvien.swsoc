@@ -373,17 +373,30 @@ function getSheetCsvUrl(url, sheetName) {
 function parseCSV(csvText, requireCode = true) {
   const lines = csvText.split('\n').map(l => l.trim()).filter(l => l);
   if (lines.length === 0) return [];
-  
-  const firstLine = parseCSVLine(lines[0]).map(h => h.trim());
+
+  let headerIndex = 0;
+  if (requireCode) {
+    // Find the actual header row (handles sheets with extra note/title rows above headers)
+    const maxScan = Math.min(lines.length, 10);
+    for (let i = 0; i < maxScan; i++) {
+      const cols = parseCSVLine(lines[i]).map(h => h.trim());
+      if (cols.includes(COL.code)) {
+        headerIndex = i;
+        break;
+      }
+    }
+  }
+
+  const firstLine = parseCSVLine(lines[headerIndex]).map(h => h.trim());
   let hasHeaders = true;
-  
+
   // If we don't require employee code (meaning it's config), and the first line contains a URL, it's not a header.
   if (!requireCode && firstLine.some(val => val.includes('http'))) {
     hasHeaders = false;
   }
 
   const data = [];
-  const startIndex = hasHeaders ? 1 : 0;
+  const startIndex = hasHeaders ? headerIndex + 1 : 0;
   const headers = hasHeaders ? firstLine : ['Khu Vực', 'Link Dữ Liệu'];
 
   for (let i = startIndex; i < lines.length; i++) {
